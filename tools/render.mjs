@@ -2,8 +2,9 @@
 // Monolith: data + layout + drawn scenes + map + render in this one file.
 // main.ts (repo root) only validates and copies the committed entry.png.
 // No network, no clock, no randomness: the same input always renders the
-// same bytes. Research: ../research.md (35 stories, all dated 4 Dec 2026
-// or first reported that day; 3-Dec events carried as UPDATE in the body).
+// same bytes. Research: ../research.md (35 stories; most are 2–3 Dec events
+// first reported 4 Dec in Asian time zones — see the DATE CHECK footer;
+// Riemann proof 20 Nov and UNRWA firings June 2026 are dated in their briefs).
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -66,9 +67,9 @@ const STORIES = [
     body: "China moves to regulate human–robot relationships as humanoid machines enter daily life.",
     src: "Jabulani Radio", scene: "robot", lon: 116.41, lat: 39.90 },
   { n: 8, kind: "card", region: "Middle East", place: "JERUSALEM", field: "POLITICS",
-    head: "Israel coalition race hit by ultimatum",
-    body: "Talks to form a new Israeli governing coalition stall as Eisenkot advances his plan and Bennett tries a veto.",
-    src: "Jabulani Radio", scene: "oldcity", lon: 35.21, lat: 31.77 },
+    head: "Eisenkot back on track after Bennett allies defect",
+    body: "Eisenkot's coalition bid is back on track after allies of Bennett defect and negotiate directly with him.",
+    src: "Reuters", scene: "oldcity", lon: 35.21, lat: 31.77 },
   { n: 9, kind: "card", region: "Africa", place: "KHARTOUM", field: "DIPLOMACY",
     head: "UAE quits Quad on Sudan; Khartoum welcomes exit",
     body: "The UAE leaves the Quad group mediating Sudan's war, citing differences over the path to peace.",
@@ -102,12 +103,12 @@ const STORIES = [
     body: "A US general says around 500 troops of an international force could deploy to Gaza within 60 days.",
     src: "AP" },
   { n: 17, kind: "brief", region: "Middle East", place: "GAZA", field: "AID",
-    head: "UNRWA fired 70 Gaza workers over attack risk",
-    body: "The UNRWA chief says the agency fired 70 Gaza workers over the risk of Israeli attacks.",
+    head: "UNRWA chief reveals June firing of 70 Gaza staff",
+    body: "The UNRWA chief reveals the agency fired 70 Gaza workers in June over the risk of Israeli attacks.",
     src: "BBC" },
   { n: 18, kind: "brief", region: "Africa", place: "HORN OF AFRICA", field: "AID",
-    head: "UN seeks $2.8B to fight hunger in Africa",
-    body: "UN chief António Guterres appeals for $2.8B to tackle famine and malnutrition risk in the Horn of Africa.",
+    head: "UN warns of $2.8B hunger funding gap",
+    body: "UN chief António Guterres warns of a $2.8B funding gap in the Horn of Africa hunger response.",
     src: "JagranJosh" },
   { n: 19, kind: "brief", region: "Asia-Pacific", place: "ÇORUM", field: "DISASTER",
     head: "Magnitude 5.5 quake strikes Turkey's Çorum",
@@ -122,16 +123,16 @@ const STORIES = [
     body: "Ethiopia backs plans for Prime Minister Abiy Ahmed to become president, in a constitutional shake-up.",
     src: "Jabulani Radio" },
   { n: 22, kind: "brief", region: "Americas", place: "LA PAZ", field: "LAW",
-    head: "Bolivia jails ex-army chief 15 years for 2024 coup bid",
-    body: "Former army chief Juan José Zúñiga is sentenced to 15 years in prison for the 2024 coup attempt.",
+    head: "Bolivia jails ex-army chief 15 years for 2024 uprising",
+    body: "Former army chief Juan José Zúñiga is sentenced to 15 years in prison for the 2024 uprising.",
     src: "News Central TV" },
   { n: 23, kind: "brief", region: "Asia-Pacific", place: "SEOUL", field: "ENERGY",
     head: "South Korea targets 2M EVs by 2030",
     body: "South Korea launches an EV plan with tax credits and battery subscriptions, aiming for 2M units by 2030.",
     src: "news-world.net" },
   { n: 24, kind: "brief", region: "Asia-Pacific", place: "SEOUL", field: "SCIENCE",
-    head: "AI proof of Riemann raises $1M prize question",
-    body: "An AI-assisted proof of the Riemann Hypothesis leaves the Clay Institute weighing its $1M prize.",
+    head: "Two rival Riemann proofs leave $1M prize in limbo",
+    body: "An AI-assisted proof unveiled 20 Nov — matched the same day by a human-written rival — leaves the Clay Institute weighing its $1M prize.",
     src: "news-world.net" },
   { n: 25, kind: "brief", region: "Europe", place: "LONDON", field: "MIGRATION",
     head: "UK asylum rules could cost taxpayers near £1bn",
@@ -158,20 +159,20 @@ const STORIES = [
     body: "Four people are injured in Riyadh after a Houthi missile is intercepted.",
     src: "Al Jazeera" },
   { n: 31, kind: "brief", region: "Europe", place: "BERLIN", field: "DIPLOMACY",
-    head: "Berlin hosts Russian diplomat, pledges missiles to Kyiv",
-    body: "Berlin invites a Russian diplomat while also pledging further missiles to Ukraine.",
-    src: "professional-partners.eu" },
+    head: "Berlin summons Russian envoy, pledges missiles to Kyiv",
+    body: "Berlin summons Russia's ambassador in protest while also pledging further missiles to Ukraine.",
+    src: "Euronews" },
   { n: 32, kind: "brief", region: "Asia-Pacific", place: "NAGPUR", field: "SPORT",
     head: "Abhishek smashes 140 off 52; Punjab post 326/7",
-    body: "Abhishek Sharma's 140 off 52 balls powers Punjab to 326/7, a record T20 total, against Mumbai.",
+    body: "Abhishek Sharma's 140 off 52 balls powers Punjab to 326/7 in a record 582-run match against Mumbai.",
     src: "myKhel" },
   { n: 33, kind: "brief", region: "Asia-Pacific", place: "MUMBAI", field: "ECONOMY",
-    head: "RBI decision due today; 25–50 bps hike expected",
+    head: "RBI decision due today; 25–50 bps hike expected (EXPECTATION)",
     body: "India's central bank decides today; economists expect a 25–50 bps hike from the 5.50% repo rate. EXPECTATION, not the outcome.",
     src: "BusinessLine" },
   { n: 34, kind: "brief", region: "Americas", place: "WASHINGTON", field: "ECONOMY",
-    head: "US jobs report due today; Fed hike odds near 92%",
-    body: "The November US jobs report lands today, with ~86,000–90,000 payrolls expected; markets price a ~92% chance of a Fed hike on 9 Dec.",
+    head: "US jobs report due today; Fed hike odds near 92% (EXPECTATION)",
+    body: "The November US jobs report lands today, with ~86,000–90,000 payrolls expected; markets price a ~92% chance of a Fed hike on 9 Dec. EXPECTATION, not the outcome.",
     src: "TXID News" },
   { n: 35, kind: "brief", region: "Europe", place: "GENEVA", field: "SPORT",
     head: "Gukesh draws Game 7, trails Sindarov 4.5–2.5",
@@ -357,7 +358,7 @@ function sceneInner(key, x, y, w, h) {
         + P([[88, 38], [84, 38], [88, 32]], "#e25822")
         + C(74, 40, 12, "#f5a623", `stroke="#b97f10" stroke-width="${(1 * u).toFixed(1)}"`)
         + T(74, 44, 13, "#7a4d00", "₿")
-    case "clinic": // Goma clinic: building, cross, vaccine vial
+    case "clinic": // Bunia clinic: building, cross, vaccine vial
       return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e8f5e9"/>`
         + R(8, 26, 40, 22, "#fff", `stroke="#2e7d32" stroke-width="${(1 * u).toFixed(1)}"`)
         + R(24, 18, 8, 8, "#fff") + R(26.5, 14, 3, 16, "#b91c1c") + R(20, 19, 15, 3, "#b91c1c")
@@ -714,9 +715,9 @@ function buildPage() {
   out.push(text(MX, footY + 15, "DATE CHECK", { ...S.foot, weight: "bold" }, RED));
   out.push(text(MX + 78, footY + 15, DATE_CHECK.out, S.foot, "#222"));
   out.push(text(MX + 78, footY + 29, DATE_CHECK.notYet, S.foot, "#222"));
-  const proof = `PROOF TAGS — O OFFICIAL · C CONFIRMED · R REPORTED · L CLAIM. This page: ${tierTally.C || 0} CONFIRMED, ${tierTally.R || 0} REPORTED.`;
+  const proof = `PROOF TAGS — O OFFICIAL · C CONFIRMED · R REPORTED · L CLAIM. This page: ${tierTally.C || 0} CONFIRMED, ${tierTally.R || 0} REPORTED. Sources named on every picture story; full list in SOURCES.md.`;
   out.push(text(MX, footY + 47, proof, S.foot, "#222"));
-  out.push(text(MX, footY + 61, "All stories dated Friday 4 December 2026 or first reported that day. Sources named on every story; full list in SOURCES.md. Rendered deterministically — no network, no clock, no randomness.", S.foot, "#555"));
+  out.push(text(MX, footY + 61, "Most items are 2–3 Dec events first reported 4 Dec in Asian time zones; Riemann proof 20 Nov, UNRWA firings June — both dated in their briefs. Rendered deterministically.", S.foot, "#555"));
   out.push(text(MX, footY + 75, "THE WORLD IN ONE PAGE · 4 DECEMBER 2026 · 35 STORIES", { ...S.foot, weight: "bold" }, NAVY, "start"));
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out.join("")}</svg>`,

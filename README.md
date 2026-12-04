@@ -15,9 +15,9 @@ on record will peak in December–January.
 
 - **3 leads** (Kyiv mall strike, Nvidia Senate hearing, record El Niño)
 - **10 picture cards** (Gaza floods, India bills, Carney climate target,
-  China robot rules, Israel coalition race, UAE quits Sudan Quad, Nepal
-  missing declared dead, Bitcoin crash, Ebola vaccine trials, Joe Louis
-  pardon)
+  China robot rules, Eisenkot back on track, UAE quits Sudan Quad, Nepal
+  missing declared dead, Bitcoin crash, Ebola vaccine efficacy trial in
+  Bunia, Joe Louis pardon)
 - **22 one-line briefs** — the rest of the day
 - **Region split:** Europe 8 · Asia-Pacific 10 · Americas 6 · Middle East 5 ·
   Africa 4 · Global 2 (= 35, counted from the data before rendering)
@@ -26,14 +26,19 @@ on record will peak in December–January.
   for Gaza within 60 days · 3,915 Nepal missing declared dead
 - **A location map** ("THE DAY ON THE MAP") with pins 1–13, one per picture
   story. The dot marks the exact city; the badge is nudged (relaxation, min
-  19.8px apart) so badges never stack, and every dot and badge is verified
-  on land by point-in-polygon against the map's own continent outlines.
+  18px apart) so badges never stack, and every dot and badge is verified
+  on land by point-in-polygon against the map's own continent outlines —
+  for badges, the whole 15px disc (centre + 8 rim points), not just the
+  centre point.
 - **DATE CHECK footer:** items deliberately left out (Buffett died 1 Dec;
   MLB lockout began 2 Dec; Kim–Xi talks 1 Dec; November heat data out
   2 Dec; Nobel chair ousted 2 Dec) plus items not yet happened on the
   morning of 4 Dec (RBI decision outcome, US jobs report, Gambia vote
   5 Dec, Nobel ceremony 10 Dec, Fed decision 9 Dec). The RBI and US jobs
-  stories are carried as EXPECTATION, not outcome.
+  stories are carried as EXPECTATION, not outcome — the label appears in
+  the brief itself. Most items are 2–3 Dec events first reported 4 Dec in
+  Asian time zones; the two oldest items (Riemann proof 20 Nov, UNRWA
+  firings June 2026) are dated in their briefs, and the footer says so.
 - **Proof tags (tier) on every story:** O = OFFICIAL, C = CONFIRMED
   (Reuters/AP/UN), R = REPORTED (single-outlet report), L = CLAIM
   (unverified). This page: 3 CONFIRMED, 32 REPORTED — stated in the footer.
@@ -41,7 +46,7 @@ on record will peak in December–January.
   (Kyiv mall at dusk, Senate hearing room, El Niño ocean and thermometer,
   Gaza tents in rain, Delhi parliament, Ottawa target, Beijing robot,
   Jerusalem old city, Khartoum Nile, Kathmandu Himalaya, New York markets
-  and bitcoin, Goma clinic, Detroit boxing ring), not flat geometric shapes.
+  and bitcoin, Bunia clinic, Detroit boxing ring), not flat geometric shapes.
 
 ## How the picture was built
 
@@ -50,8 +55,9 @@ plus the repo's own vendored `@resvg/resvg-js` 2.6.2 in
 `tools/node_modules`): data + layout + drawn scenes + locator map +
 render. It builds a standalone SVG, measures every line with the same
 resvg engine that renders it, wraps text to fit, and throws on any
-overflow, any KPI that appears in no story, any map pin off land, or any
-two pin badges closer than 18px. It then rasterises to `entry.png`
+overflow, any KPI that appears in no story, any map pin off land, any
+badge disc not fully on land, any two pin badges closer than 18px, or
+any card/lead headline overlapping its body. It then rasterises to `entry.png`
 (1024×1024, under 1 MiB) with bundled fonts (`tools/fonts`, Liberation +
 DejaVu, `loadSystemFonts: false`).
 

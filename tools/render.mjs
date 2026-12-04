@@ -81,10 +81,10 @@ const STORIES = [
     head: "Bitcoin crashes below $51,000, down 14% in a day",
     body: "Bitcoin falls ~14% to its lowest since August 2024 as quantum fears shake crypto.",
     src: "SportsYarri · Bitscall", scene: "coin", lon: -74.01, lat: 40.71 },
-  { n: 12, kind: "card", region: "Africa", place: "GOMA", field: "HEALTH",
-    head: "First human trials of new Ebola vaccine begin",
-    body: "Trials of a new Ebola vaccine start in eastern DRC, where the outbreak has killed over 6,000.",
-    src: "360LiveNews", scene: "clinic", lon: 29.22, lat: -1.66 },
+  { n: 12, kind: "card", region: "Africa", place: "BUNIA", field: "HEALTH",
+    head: "First efficacy trial of new Ebola vaccine begins",
+    body: "The first efficacy doses of a new Ebola vaccine are given in Bunia, where the outbreak has killed over 6,000.",
+    src: "Xinhua · CEPI", scene: "clinic", lon: 30.25, lat: 1.57 },
   { n: 13, kind: "card", region: "Americas", place: "DETROIT", field: "LAW",
     head: "Trump pardons boxing legend Joe Louis",
     body: "Trump grants a full posthumous pardon to heavyweight icon Joe Louis over historic tax debts.",
@@ -420,18 +420,60 @@ const projX = (lon) => MAP.x + ((lon + 170) / 360) * MAP.w;
 const projY = (lat) => MAP.y + ((78 - lat) / 136) * MAP.h;
 const unprojLon = (px) => ((px - MAP.x) / MAP.w) * 360 - 170;
 const unprojLat = (py) => 78 - ((py - MAP.y) / MAP.h) * 136;
+const inBounds = (x, y) => x >= MAP.x + 8 && x <= MAP.x + MAP.w - 8
+  && y >= MAP.y + 8 && y <= MAP.y + MAP.h - 8;
+
+// Badge-area gate (F2): a badge is a 15px disc, so test the whole disc —
+// centre + 8 rim points — against land, not just the centre point. A
+// centre-only test lets a badge hang half in the sea near a coast.
+const BADGE_R = 7.5;
+function badgeOnLand(x, y) {
+  if (!onLand(unprojLon(x), unprojLat(y))) return false;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    if (!onLand(unprojLon(x + BADGE_R * Math.cos(a)), unprojLat(y + BADGE_R * Math.sin(a)))) return false;
+  }
+  return true;
+}
+// Candidate badge spots around a dot, best-first: short leader first, with
+// a heavy penalty for drifting >12° in latitude — a badge parked on another
+// continent is worse than a longer leader line.
+function badgeCandidates(s) {
+  const dx = projX(s.lon), dy = projY(s.lat);
+  const list = [];
+  for (let r = 0; r <= 48; r += 2) {
+    const angs = r === 0 ? [0] : Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8);
+    for (const a of angs) {
+      const x = dx + r * Math.cos(a), y = dy + r * Math.sin(a);
+      if (!inBounds(x, y) || !badgeOnLand(x, y)) continue;
+      const dlat = Math.abs(unprojLat(y) - s.lat);
+      list.push({ x, y, score: r + 4 * Math.max(0, dlat - 12) });
+    }
+  }
+  list.sort((p, q) => p.score - q.score || p.x - q.x || p.y - q.y);
+  return list;
+}
+function perms(arr) {
+  if (arr.length <= 1) return [arr];
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+    for (const p of perms(rest)) out.push([arr[i], ...p]);
+  }
+  return out;
+}
 
 // Numbered badges: the dot sits on the exact city; the badge is nudged
-// (relaxation) so no two badges are closer than 16px, and it must stay on
-// land and inside the map frame. Deterministic: simultaneous updates with
-// damping plus a weak spring back to the dot, so the cluster settles
-// instead of oscillating.
+// (relaxation) so no two badges are closer than 20px, and its whole 15px
+// disc must stay on land (badgeOnLand rim test) and inside the map frame.
+// Badges that still fail the rim test are re-placed jointly with their
+// cluster (see the nudge pass in layoutPins). Deterministic: simultaneous
+// updates with damping plus a weak spring back to the dot, so the cluster
+// settles instead of oscillating; the nudge pass tries fixed orders.
 function layoutPins(pics) {
   const badges = pics.map((s) => ({ n: s.n, x: projX(s.lon), y: projY(s.lat),
     dx: projX(s.lon), dy: projY(s.lat) }));
   const MIN = 20;
-  const inBounds = (x, y) => x >= MAP.x + 8 && x <= MAP.x + MAP.w - 8
-    && y >= MAP.y + 8 && y <= MAP.y + MAP.h - 8;
   for (let iter = 0; iter < 2000; iter++) {
     let worst = Infinity;
     const fx = new Array(badges.length).fill(0);
@@ -456,6 +498,47 @@ function layoutPins(pics) {
       const ny = b.y + fy[i] + (b.dy - b.y) * 0.005;
       if (inBounds(nx, ny) && onLand(unprojLon(nx), unprojLat(ny))) { b.x = nx; b.y = ny; }
     }
+  }
+  // Nudge pass (F2): any badge whose disc is not fully on land is re-placed
+  // jointly with its cluster (dots < 25px apart — a neighbour's badge can be
+  // the blocker). Every order of the cluster is tried; the placement with
+  // the lowest total score wins. Throws if no placement exists.
+  const byN = new Map(badges.map((b) => [b.n, b]));
+  const dotOf = new Map(pics.map((s) => [s.n, s]));
+  const failing = badges.filter((b) => !badgeOnLand(b.x, b.y)).map((b) => b.n);
+  const adj = new Map(pics.map((s) => [s.n, []]));
+  for (let i = 0; i < pics.length; i++) for (let j = i + 1; j < pics.length; j++) {
+    const a = pics[i], b = pics[j];
+    if (Math.hypot(projX(a.lon) - projX(b.lon), projY(a.lat) - projY(b.lat)) < 25) {
+      adj.get(a.n).push(b.n); adj.get(b.n).push(a.n);
+    }
+  }
+  const seen = new Set();
+  for (const n of failing) {
+    if (seen.has(n)) continue;
+    const cluster = []; const q = [n]; seen.add(n);
+    while (q.length) {
+      const c = q.pop(); cluster.push(c);
+      for (const m of adj.get(c)) if (!seen.has(m)) { seen.add(m); q.push(m); }
+    }
+    const cands = new Map(cluster.map((m) => [m, badgeCandidates(dotOf.get(m))]));
+    const fixed = badges.filter((b) => !cluster.includes(b.n));
+    const orders = cluster.length <= 5 ? perms(cluster) : [cluster];
+    let best = null, bestScore = Infinity;
+    for (const order of orders) {
+      const placed = new Map();
+      let score = 0, ok = true;
+      for (const m of order) {
+        const pick = cands.get(m).find((c) =>
+          fixed.every((b) => Math.hypot(b.x - c.x, b.y - c.y) >= 18) &&
+          [...placed.values()].every((p) => Math.hypot(p.x - c.x, p.y - c.y) >= 18));
+        if (!pick) { ok = false; break; }
+        placed.set(m, pick); score += pick.score;
+      }
+      if (ok && score < bestScore) { bestScore = score; best = placed; }
+    }
+    if (!best) throw new Error(`badges ${cluster.join(",")} cannot all be placed fully on land`);
+    for (const [m, p] of best) { byN.get(m).x = p.x; byN.get(m).y = p.y; }
   }
   return badges;
 }
@@ -587,13 +670,13 @@ function buildPage() {
     minBadge = Math.min(minBadge, Math.hypot(badges[i].x - badges[j].x, badges[i].y - badges[j].y));
   if (minBadge < 18) throw new Error(`pin badges too close: min ${minBadge.toFixed(1)}px`);
   for (const b of badges) {
-    if (!onLand(unprojLon(b.x), unprojLat(b.y))) throw new Error(`badge ${b.n} pushed off land`);
+    if (!badgeOnLand(b.x, b.y)) throw new Error(`badge ${b.n} disc not fully on land`);
   }
   for (const s of pics) {
     const b = badges.find((bb) => bb.n === s.n);
     const dx = projX(s.lon), dy = projY(s.lat);
     out.push(`<line x1="${dx.toFixed(1)}" y1="${dy.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#333" stroke-width="0.8"/>`);
-    out.push(`<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="2.6" fill="#111"/>`);
+    out.push(`<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="2.6" fill="#111" stroke="#fff" stroke-width="0.8"/>`);
     out.push(`<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="7.5" fill="${RED}" stroke="#fff" stroke-width="1"/>`);
     out.push(text(b.x, b.y + 3.5, String(s.n), S.pin, "#fff", "middle"));
   }

@@ -180,7 +180,7 @@ const STORIES = [
 ];
 
 const KPI = [
-  { v: "4", l: "killed in Kyiv mall strike" },
+  { v: "4", l: "killed in Kyiv mall strike", match: "kills four" },
   { v: "−14%", l: "Bitcoin in one day", match: "14%" },
   { v: "+3.7°C", l: "El Niño Dec ocean anomaly" },
   { v: "20,000+", l: "Gaza tents flooded by rain", match: "20,000" },
@@ -536,13 +536,19 @@ function buildPage() {
     hl.forEach((ln, k) => out.push(text(x + 8, leadY + 94 + k * 18, ln, S.leadH)));
     const bl = wrapText(s.body, S.leadB, leadW - 16);
     if (bl.length > 3) throw new Error(`lead ${s.n} body wraps to ${bl.length} lines`);
+    // Vertical-overlap gate (F1 lesson): last headline baseline + descender
+    // must clear the first body line's cap-top; body must clear the source line.
+    const leadHeadLast = leadY + 94 + (hl.length - 1) * 18;
+    if (leadHeadLast + 2.5 >= leadY + 122 - 7) throw new Error(`lead ${s.n} headline/body overlap`);
+    const leadBodyLast = leadY + 122 + (bl.length - 1) * 12;
+    if (leadBodyLast + 2 >= leadY + leadH - 6 - 6) throw new Error(`lead ${s.n} body/source overlap`);
     bl.forEach((ln, k) => out.push(text(x + 8, leadY + 122 + k * 12, ln, S.leadB, "#222")));
     out.push(text(x + 8, leadY + leadH - 6, `Source: ${s.src} · ${TIER_WORD[tierOf(s)]}`, S.src, "#555"));
   });
   // ---- cards (2 rows x 5)
   const cards = STORIES.filter((s) => s.kind === "card");
-  const cardW = (CW - 4 * 7) / 5, cardGap = 7, cardH = 124;
-  const cardY0 = [324, 456];
+  const cardW = (CW - 4 * 7) / 5, cardGap = 7, cardH = 132;
+  const cardY0 = [322, 458];
   cards.forEach((s, i) => {
     const row = Math.floor(i / 5), col = i % 5;
     const x = MX + col * (cardW + cardGap), y = cardY0[row];
@@ -554,11 +560,17 @@ function buildPage() {
     hl.forEach((ln, k) => out.push(text(x + 6, y + 68 + k * 13.5, ln, S.cardH)));
     const bl = wrapText(s.body, S.cardB, cardW - 12);
     if (bl.length > 3) throw new Error(`card ${s.n} body wraps to ${bl.length} lines`);
-    bl.forEach((ln, k) => out.push(text(x + 6, y + 88 + k * 11, ln, S.cardB, "#222")));
+    // Vertical-overlap gate (F1): headline L2 baseline y+81.5 + descender
+    // ~2.5px must clear body L1 cap-top y+96-6.4; body L3 must clear src line.
+    const headLast = y + 68 + (hl.length - 1) * 13.5;
+    if (headLast + 2.5 >= y + 96 - 6.4) throw new Error(`card ${s.n} headline/body overlap`);
+    const bodyLast = y + 96 + (bl.length - 1) * 11;
+    if (bodyLast + 2 >= y + cardH - 3 - 5.6) throw new Error(`card ${s.n} body/source overlap`);
+    bl.forEach((ln, k) => out.push(text(x + 6, y + 96 + k * 11, ln, S.cardB, "#222")));
     out.push(text(x + 6, y + cardH - 3, `${s.src} · ${TIER_WORD[tierOf(s)]}`, S.srcC, "#555"));
   });
   // ---- map band
-  const mapY0 = 588;
+  const mapY0 = 590;
   out.push(text(MX, mapY0 + 12, "THE DAY ON THE MAP — 13 pins, one per picture story · dot = city, number = story", S.mapH, NAVY));
   out.push(hline(MX, MX + CW, mapY0 + 18, "#999", 0.7));
   const landPath = LAND.map((poly) =>

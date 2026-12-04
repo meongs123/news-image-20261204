@@ -717,7 +717,7 @@ function buildPage() {
   out.push(text(MX + 78, footY + 29, DATE_CHECK.notYet, S.foot, "#222"));
   const proof = `PROOF TAGS — O OFFICIAL · C CONFIRMED · R REPORTED · L CLAIM. This page: ${tierTally.C || 0} CONFIRMED, ${tierTally.R || 0} REPORTED. Sources named on every picture story; full list in SOURCES.md.`;
   out.push(text(MX, footY + 47, proof, S.foot, "#222"));
-  out.push(text(MX, footY + 61, "Most items are 2–3 Dec events first reported 4 Dec in Asian time zones; Riemann proof 20 Nov, UNRWA firings June — both dated in their briefs. Rendered deterministically.", S.foot, "#555"));
+  out.push(text(MX, footY + 61, "Most items are 2–3 Dec events first reported 4 Dec in Asian time zones; Riemann proof 20 Nov, UNRWA firings June — both dated on this page. Rendered deterministically.", S.foot, "#555"));
   out.push(text(MX, footY + 75, "THE WORLD IN ONE PAGE · 4 DECEMBER 2026 · 35 STORIES", { ...S.foot, weight: "bold" }, NAVY, "start"));
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out.join("")}</svg>`,
